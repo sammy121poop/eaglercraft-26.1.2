@@ -893,3 +893,35 @@ retry re-pins the camera and verifies the crosshair (face 'up', aim
 settled, target != feet cell) before a wide right-press, success is
 verified by the edits counter + stack consumption, and the placed
 cobblestone is located near the aimed cell.
+
+## Task 13 - fork-side custom mod rework (2026-11-29)
+
+- Replaced the initial BrowserModPack prototype with persistent browser-native
+  configuration and a real Custom Mods options screen.
+- Added ModConfig.java for 13 independent mod feature flags, configurable zoom,
+  backpack storage, Waystones, and reset-to-default behavior.
+- Added CustomModsScreen.java and linked it from OptionsScreen's
+  "Custom Mods..." grid entry.
+- Added KeyMappings for C (zoom), H (Jade), B (Backpack), K (Waystones), and
+  G (Carry On), with their names persisted by the existing key-bind system.
+- Improved BrowserModPack.java so HUD and rendering hooks consult ModConfig,
+  zoom uses 2x-8x configuration, Waystones persist coordinates, and backpack
+  panels read persistent slot state.
+- Improved Gui.java dynamic crosshair handling so it hides without a live hit
+  when Dynamic Crosshair is enabled.
+- Restored and downloaded local build prerequisites: vanilla 26.1.2 JAR plus
+  33 Maven dependency JARs.
+- Local source verification:
+  :sources:compileTeavmJava :sources:compileJava
+  BUILD SUCCESSFUL after fixing the missing net.minecraft.client.Options import.
+- Generated sources/build/generated/teavm/js/classes.js locally and deployed
+  it to public/classes.js.
+- Rebuilt dist/EaglerCraft_26.1.2_Custom_ModPack.html:
+  25,160,125 bytes (23.99 MiB), build hash 10aa5c9cb868.
+- Local browser verification was not possible because Node/Playwright are absent
+  from this Windows shell's PATH. The full browser suite remains for fork CI.
+- Pushed the rework commit 919a5a1 to branch
+  sammy121poop-customized-eaglercraft-port.
+- Opened fork PR #1:
+  https://github.com/sammy121poop/eaglercraft-26.1.2/pull/1
+- The PR is open and targets fork main; CI/build Pages will run after merge.
