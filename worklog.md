@@ -333,6 +333,23 @@ Session outcome and handoff:
   dist/EaglerCraft_26.1.2_Custom_ModPack.html and the deployed classes.js,
   then merge/push through the project's established main workflow.
 
+Fork recovery on 2026-11-29:
+- The user confirmed that the implementation should target the writable fork
+  sammy121poop/eaglercraft-26.1.2 rather than APPLEPIE6969/eaglercraft-26.1.2.
+- Changed git origin to https://github.com/sammy121poop/eaglercraft-26.1.2.git.
+- Added APPLEPIE6969/eaglercraft-26.1.2 as upstream.
+- Ran gh auth setup-git and pushed the feature branch successfully.
+- Branch:
+  sammy121poop-customized-eaglercraft-port
+- Remote commit pushed:
+  0384e45 Record mod pack push handoff
+- The fork branch now also carries:
+  b4ecf01 Add browser-native custom mod pack
+  0e42d88 Add browser-native custom mod pack
+- Verification of fork-hosted CI and live Pages deployment remains the next
+  step; a separate worklog update will record the workflow run ID and outcomes
+  once the fork actions are visible.
+
 ---
 Task ID: 8 (completed)
 Agent: main
