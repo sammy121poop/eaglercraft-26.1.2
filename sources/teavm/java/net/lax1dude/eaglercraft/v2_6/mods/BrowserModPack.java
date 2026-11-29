@@ -36,6 +36,7 @@ public final class BrowserModPack {
                 if (initialized) {
                         return;
                 }
+                ModConfig.load();
                 initialized = true;
         }
 
@@ -43,40 +44,45 @@ public final class BrowserModPack {
                 if (mc == null) {
                         return;
                 }
+                if (!initialized) {
+                        initialize();
+                }
 
-                boolean c = PlatformInput.isKeyDown(46); // C
+                boolean c = PlatformInput.isKeyDown(net.minecraft.client.KeyMapping.MOD_ZOOM.getKey());
                 if (c && !keyBlockLastC) {
                         zoomHeld = !zoomHeld;
                 }
                 keyBlockLastC = c;
 
-                boolean h = PlatformInput.isKeyDown(35); // H
+                boolean h = PlatformInput.isKeyDown(net.minecraft.client.KeyMapping.MOD_JADE.getKey());
                 if (h && !keyBlockLastH) {
                         jadeOpen = !jadeOpen;
                 }
                 keyBlockLastH = h;
 
-                boolean b = PlatformInput.isKeyDown(48); // B
+                boolean b = PlatformInput.isKeyDown(net.minecraft.client.KeyMapping.MOD_BACKPACK.getKey());
                 if (b && !keyBlockLastB) {
                         backpackOpen = !backpackOpen;
                         waystonesOpen = false;
                 }
                 keyBlockLastB = b;
 
-                boolean k = PlatformInput.isKeyDown(37); // K
+                boolean k = PlatformInput.isKeyDown(net.minecraft.client.KeyMapping.MOD_WAYSTONES.getKey());
                 if (k && !keyBlockLastK) {
                         waystonesOpen = !waystonesOpen;
                         backpackOpen = false;
                 }
                 keyBlockLastK = k;
 
-                boolean g = PlatformInput.isKeyDown(34); // G
+                boolean g = PlatformInput.isKeyDown(net.minecraft.client.KeyMapping.MOD_CARRY_ON.getKey());
                 if (g && !keyBlockLastG) {
                         toggleCarryOn(mc);
                 }
                 keyBlockLastG = g;
 
-                mc.getGameRenderer().setZoom(zoomHeld ? 4.0f : 1.0f, 0.0f, 0.0f);
+                mc.getGameRenderer().setZoom(
+                                ModConfig.zoomify && zoomHeld ? ModConfig.zoomLevel : 1.0f,
+                                0.0f, 0.0f);
         }
 
         public static void tick(Minecraft mc) {
@@ -101,7 +107,7 @@ public final class BrowserModPack {
         }
 
         public static float getDynamicLight(Minecraft mc) {
-                if (mc == null || mc.getInventory() == null) {
+                if (!ModConfig.lambDynamicLights || mc == null || mc.getInventory() == null) {
                         return 1.0f;
                 }
                 int held = mc.getInventory().getSelectedBlock();
@@ -121,12 +127,20 @@ public final class BrowserModPack {
                         return;
                 }
 
-                renderAppleSkin(mc, guiWidth, guiHeight);
-                renderJade(mc, guiWidth);
-                renderBackpack(guiWidth, guiHeight);
-                renderWaystones(mc, guiWidth, guiHeight);
+                if (ModConfig.appleSkin) {
+                        renderAppleSkin(mc, guiWidth, guiHeight);
+                }
+                if (ModConfig.jade) {
+                        renderJade(mc, guiWidth);
+                }
+                if (ModConfig.backpack) {
+                        renderBackpack(guiWidth, guiHeight);
+                }
+                if (ModConfig.waystones) {
+                        renderWaystones(mc, guiWidth, guiHeight);
+                }
 
-                if (carryOnHeld) {
+                if (ModConfig.carryOn && carryOnHeld) {
                         String text = "Carry On: carrying " + heldCarriedName();
                         net.minecraft.client.gui.Gui.drawTooltip(text,
                                         guiWidth / 2.0f, guiHeight / 2.0f,
@@ -193,9 +207,11 @@ public final class BrowserModPack {
                         int sy = y + 22 + (i / 6) * 26;
                         int color = i == backpackSlot ? 0xFF56A0C8 : 0xFF4A4A4A;
                         EaglerGuiImpl.fillRect(sx - 1, sy - 1, 18, 18, color);
-                        if (BACKPACK_COUNTS[i] > 0) {
+                        int itemId = ModConfig.getBackpackItem(i);
+                        int count = ModConfig.getBackpackCount(i);
+                        if (count > 0) {
                                 net.minecraft.client.gui.Gui.drawItem(
-                                                BACKPACK_ITEMS[i], BACKPACK_COUNTS[i], sx, sy);
+                                                itemId, count, sx, sy);
                         }
                 }
         }
@@ -212,13 +228,24 @@ public final class BrowserModPack {
                 EaglerGuiImpl.fillRect(x, y, panelWidth, 1, 0xFF64C6FF);
                 EaglerGuiImpl.drawText("Waystones", x + 8, y + 8, 0xFFBFEAFF, true);
                 EaglerGuiImpl.drawText("1  Spawn", x + 12, y + 28, 0xFFFFFFFF, false);
-                EaglerGuiImpl.drawText("2  Current position", x + 12, y + 44, 0xFFFFFFFF, false);
+                EaglerGuiImpl.drawText("2  Save current position", x + 12, y + 44, 0xFFFFFFFF, false);
+                for (int i = 0; i < ModConfig.getWaystoneCount() && i < 3; i++) {
+                        EaglerGuiImpl.drawText(String.valueOf(i + 3) + "  "
+                                        + ModConfig.getWaystoneName(i),
+                                        x + 12, y + 60 + i * 12, 0xFFBFEAFF, false);
+                }
                 EaglerGuiImpl.drawText("Press 1 or 2 to travel", x + 12, y + 68,
                                 0xFFB0B0B0, false);
                 if (PlatformInput.isKeyDown(2)) {
                         teleportToSpawn(mc);
                 } else if (PlatformInput.isKeyDown(3)) {
                         recordCurrentPosition(mc);
+                } else {
+                        for (int i = 0; i < ModConfig.getWaystoneCount() && i < 3; i++) {
+                                if (PlatformInput.isKeyDown(4 + i)) {
+                                        teleportToWaystone(mc, i);
+                                }
+                        }
                 }
         }
 
@@ -257,7 +284,19 @@ public final class BrowserModPack {
         }
 
         private static void recordCurrentPosition(Minecraft mc) {
-                // Position recording is exposed by the Waystones menu and is
-                // persisted in the browser's world storage in a later pass.
+                if (mc == null || mc.getPlayer() == null) return;
+                ModConfig.addWaystone("Waystone " + (ModConfig.getWaystoneCount() + 1),
+                                mc.getPlayer().x, mc.getPlayer().y, mc.getPlayer().z);
+        }
+
+        private static void teleportToWaystone(Minecraft mc, int index) {
+                if (mc == null || mc.getPlayer() == null
+                                || index < 0 || index >= ModConfig.getWaystoneCount()) {
+                        return;
+                }
+                mc.getPlayer().snapTo(ModConfig.getWaystoneX(index),
+                                ModConfig.getWaystoneY(index),
+                                ModConfig.getWaystoneZ(index),
+                                mc.getPlayer().yRot, mc.getPlayer().xRot);
         }
 }

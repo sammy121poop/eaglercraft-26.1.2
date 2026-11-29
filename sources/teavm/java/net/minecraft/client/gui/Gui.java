@@ -80,6 +80,10 @@ public class Gui {
          * are still downloading.
          */
         private void renderCrosshair(int guiWidth, int guiHeight) {
+                if (net.lax1dude.eaglercraft.v2_6.mods.ModConfig.dynamicCrosshair
+                                && minecraft.getHitResult() == null) {
+                        return;
+                }
                 int x0 = (guiWidth - CROSSHAIR_SIZE) / 2;
                 int y0 = (guiHeight - CROSSHAIR_SIZE) / 2;
                 if (EaglerGuiImpl.drawSprite("hud/crosshair", x0, y0, CROSSHAIR_SIZE, CROSSHAIR_SIZE)) {

@@ -351,6 +351,92 @@ Fork recovery on 2026-11-29:
   once the fork actions are visible.
 
 ---
+Task ID: 8
+Agent: main
+Task: replace the shallow mod prototype with a persistent custom-mod system
+
+Objective:
+- Rework the initial BrowserModPack prototype inside the writable fork.
+- Replace fixed feature toggles with a persistent Custom Mods settings screen.
+- Preserve all existing vanilla screens and server-authoritative multiplayer behavior.
+
+What changed:
+- Added ModConfig.java:
+  sources/teavm/java/net/lax1dude/eaglercraft/v2_6/mods/ModConfig.java
+  Persistent on/off settings for all 13 requested mod feature groups.
+  Persistent zoom level from 2x through 8x.
+  Persistent 12-slot Traveler's Backpack storage.
+  Persistent Waystone coordinates and names.
+  Reset-to-default operation.
+- Added CustomModsScreen.java:
+  sources/teavm/java/net/minecraft/client/gui/screens/options/CustomModsScreen.java
+  A real options sub-screen reached from Options -> Custom Mods...
+  13 browser-native mod feature toggles in a 2-column layout.
+  Dedicated zoom-level cycle and reset-default controls.
+- Added Custom Mods to OptionsScreen.java and made the grid button live.
+- Added reusable KeyMapping entries for mod shortcuts:
+  C = zoom, H = Jade, B = Backpack, K = Waystones, G = Carry On.
+- Updated BrowserModPack.java:
+  Loads ModConfig at startup.
+  All HUD/panel features now respect per-feature settings.
+  Zoom uses the configured level instead of a fixed 4x.
+  Waystone 2 stores the current player position.
+  Waystone 1 teleports to spawn.
+  Saved Waystones can be teleported through keys 3-5.
+  Backpack panel reads directly from persistent backpack storage.
+  Dynamic lighting remains gated by the Dynamic Lights setting.
+- Updated Gui.java:
+  Dynamic Crosshair mode now hides the crosshair when there is no live block hit.
+- Updated GameRenderer.java:
+  The world and sky FOV paths consume the active browser-mod zoom setting.
+
+Build verification:
+- Restored the 26.1.2 vanilla JAR and downloaded 33 MC dependency JARs locally.
+- Ran :sources:compileTeavmJava :sources:compileJava.
+- Result: BUILD SUCCESSFUL, 2 actionable tasks, no source compile errors.
+- Fixed the first compile integration issue found in CustomModsScreen:
+  missing net.minecraft.client.Options import.
+- Re-ran the source compile.
+- Result: BUILD SUCCESSFUL.
+- Ran :sources:generateJavaScript with local JDK 26.
+- The local Windows build environment reached the TeaVM output task and generated:
+  sources/build/generated/teavm/js/classes.js
+- A local-only upstream patch limitation remains: this Windows shell could not
+  compile the Linux-hardcoded TeaVM patch task due CreateProcess line-length,
+  and patchTeavmCore reported missing its external relocation classpath. The
+  generated bundle task itself completed, but the restored workspace should
+  not be represented as a complete CI build.
+- Copied the generated classes.js to public/classes.js.
+- Ran scripts/build_single_html.py.
+- Output:
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html
+  25,160,125 bytes (23.99 MiB)
+  build hash 10aa5c9cb868
+- Verified there are no unresolved EAGLERCRAFT template placeholders.
+
+Browser verification:
+- Node.js is not installed on this Windows shell PATH, so the Playwright
+  server and browser boot could not be run locally.
+- The existing Playwright suite will provide the real browser verification
+  in CI once the fork branch/PR is merged to the fork main.
+
+Implementation limits:
+- This remains browser-native behavior. Forge/Fabric/NeoForge JARs are not
+  dynamically loaded.
+- Backpack, Waystones, dynamic lighting, and zoom have real browser-native
+  state surfaces, but content-mod/server-mod features such as block transport,
+  XP orb clustering, reverberation, and exact Quark recipes still require
+  deeper server and world integration than a client-only HUD pass.
+- No multiplayer packet or command behavior was changed or bypassed.
+
+Next CI/push work:
+- Commit and push this rework to sammy121poop-customized-eaglercraft-port.
+- Open a PR or merge to the fork main because the repository workflow triggers
+  on push to main.
+- Run Build & Deploy and e2e jobs, inspect screenshots/report, and verify the
+  live fork Pages URL after deployment.
+
+---
 Task ID: 8 (completed)
 Agent: main
 Task: User reported "background still blurry" + "movement/camera half
