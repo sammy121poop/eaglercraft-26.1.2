@@ -39,6 +39,7 @@ html = html.replace("{{EAGLERCRAFT_ASSETS}}", base64.b64encode(epk).decode("asci
 html = html.replace("{{EAGLERCRAFT_BUILD_DATE}}", build_date)
 html = html.replace("{{EAGLERCRAFT_BUILD_HASH}}", build_hash)
 html = html.replace("{{EAGLERCRAFT_INTEGRITY}}", integrity)
+html = "\n".join(line.rstrip() for line in html.splitlines()) + "\n"
 
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 OUTPUT.write_text(html, encoding="utf-8")
