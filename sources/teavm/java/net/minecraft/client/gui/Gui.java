@@ -68,6 +68,8 @@ public class Gui {
 
                 renderCrosshair(guiWidth, guiHeight);
                 renderHotbar(guiWidth, guiHeight);
+                net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.renderHud(
+                                minecraft, guiWidth, guiHeight);
         }
 
         /**

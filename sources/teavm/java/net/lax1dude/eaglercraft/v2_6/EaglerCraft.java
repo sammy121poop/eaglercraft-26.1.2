@@ -557,6 +557,7 @@ public class EaglerCraft {
                         return;
                 }
                 net.minecraft.client.Minecraft mc = (net.minecraft.client.Minecraft) minecraftInstance;
+                net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.processInput(mc);
                 net.minecraft.client.MouseHandler mh = mc.getMouseHandler();
 
                 // Per-frame mouse look (vanilla xhandleMouseMove): consumes
@@ -641,6 +642,7 @@ public class EaglerCraft {
                 if (minecraftInstance instanceof net.minecraft.client.Minecraft) {
                         try {
                                 net.minecraft.client.Minecraft mc = (net.minecraft.client.Minecraft) minecraftInstance;
+                                net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.tick(mc);
                                 mc.tick();
                                 mcTickSucceeded = true;
                         } catch (Throwable t) {

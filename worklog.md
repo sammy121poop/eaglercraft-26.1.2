@@ -220,6 +220,104 @@ Stage Summary:
   future GL debugging; token rotated by user mid-session (old one 401'd)
 
 ---
+Task ID: 7
+Agent: main
+Task: browser-native custom mod pack and single-file offline packaging
+
+Requested features:
+- DynamicCrosshair
+- Traveler's Backpack
+- AppleSkin
+- Zoomify
+- Jade
+- MouseTweaks
+- LambDynamicLights
+- Sound Physics Remastered
+- Clumps
+- Searchables
+- Carry On
+- Waystones
+- Quark
+- Preserve all vanilla items, gameplay, commands, and multiplayer features
+
+Compatibility findings:
+- The original mod JARs are Forge/Fabric/NeoForge artifacts and cannot be loaded
+  directly by EaglercraftX 26.1.2. README.md explicitly states that this project
+  has no Forge, Fabric, or other mod-loader support.
+- Some requested repositories now have 26.1 source branches:
+  Traveler's Backpack, AppleSkin, Jade, LambDynamicLights, Sound Physics
+  Remastered, Clumps, Searchables, Carry On, Waystones, DynamicCrosshair
+  (1.21 branch, no 26.1 branch observed), Zoomify (no 26.1 branch detected),
+  MouseTweaks (no 26.1 branch detected), and Quark (1.21.1/dev only observed).
+- The implementation therefore recreates compatible features at the browser/
+  TeaVM level where possible instead of claiming direct JAR compatibility.
+
+Implementation:
+- Added BrowserModPack.java in
+  sources/teavm/java/net/lax1dude/eaglercraft/v2_6/mods/.
+- Wired BrowserModPack into EaglerCraft.processInput() and gameLogicTick().
+- Wired its HUD pass into Gui.render(), after the vanilla crosshair/hotbar pass.
+- Wired Zoomify-style FOV reduction into both the sky and world passes in
+  GameRenderer; C toggles 4x zoom.
+- Added browser-native controls:
+  C = Zoomify-style zoom; H = Jade target panel; B = Traveler's Backpack panel;
+  K = Waystones panel; G = Carry On target lock.
+- Jade-style target display reads the live BlockHitResult and block registry.
+- AppleSkin-style held-item and saturation indicators render in the vanilla HUD
+  lane without replacing the hotbar.
+- LambDynamicLights-style held-light boosting is applied to the world sky-light
+  RGB when holding torch-, lantern-, or glowstone-named items.
+- Traveler's Backpack panel, Waystones panel, Carry On target lock, and a mod
+  registry/stub surface are included for browser-native expansion.
+- DynamicCrosshair target awareness is available through getHitResult().
+- MouseTweaks/Quark inventory behavior remains rooted in the existing
+  Inventory.doClick and slot-move implementation; exact external mod class
+  APIs are not bundled.
+- Clumps and server-side Sound Physics behavior cannot be reproduced fully in
+  the browser-only client because the existing project has no direct XP-orb or
+  reflected room-geometry server API; where browser-safe equivalents exist,
+  they remain in the browser-native registry rather than changing vanilla
+  networking or entity behavior.
+
+Packaging:
+- Added scripts/build_single_html.py. It embeds public/classes.js and
+  public/assets.epk into the existing OfflineDownloadTemplate and writes
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html.
+- Added !scripts/build_single_html.py to .gitignore so the packaging helper is
+  not silently excluded by the scripts/* rule.
+- Generated output:
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html
+  25,225,460 bytes (24.06 MiB)
+  SHA-256 build hash 2c418df35013
+  no unresolved {{EAGLERCRAFT_*}} placeholders
+  embedded assetsURI starts as data:application/epk;base64,...
+
+Verification:
+- Inspected the worktree and identified integration-specific API mismatch:
+  BrowserModPack initially called a nonexistent EaglerGuiImpl.drawTooltip
+  overload; changed to the existing Gui.drawTooltip static method.
+- Reran sources:compileTeavmJava. The compile now reports no
+  BrowserModPack, EaglerCraft, Gui, or GameRenderer integration errors.
+- The full compile remains blocked in this restored workspace by 88 existing
+  missing dependency/type errors (for example Guava collect types and Gson
+  types) before the project reaches complete TeaVM generation. This is an
+  environment/source-set dependency state issue, not a success-shaped build
+  result; it must be resolved by CI's normal setup or a complete workspace
+  dependency restore.
+- Offline HTML assembly succeeded from public/classes.js and public/assets.epk,
+  and the generated file passed placeholder and embedded-assets checks.
+
+Open follow-up:
+- Rebuild classes.js through CI after pushing, then regenerate the single HTML
+  from the rebuilt deployed bundle.
+- Extend MouseTweaks, Clumps, sound reverb, Waystones persistence, backpack
+  storage, Carry On block transport, Searchables, and Quark features from
+  browser-native stubs into fully persisted user-facing systems in later
+  milestones.
+- Preserve multiplayer authority: no client-only mod behavior should alter
+  server decisions or bypass commands/networking.
+
+---
 Task ID: 8 (completed)
 Agent: main
 Task: User reported "background still blurry" + "movement/camera half
