@@ -952,8 +952,10 @@ cobblestone is located near the aimed cell.
     local dependency jars. The full Gradle tasks could not be run: this
     checkout has no `gradlew.bat`, and no system `gradle` executable is
     available. This is an environment/tooling blocker, not a test failure.
-  - No CI run, commit, push, browser run, or live-site verification has been
-    performed in this session.
+  - Implementation commit: `1b8174aec00831cd04a8f43c12176be52a84755c`
+    (`Begin vanilla entity lifecycle foundation`). It is on the existing
+    feature branch; push/PR CI, browser run, and live-site verification remain
+    pending.
 - Still open: the game does not yet spawn, move, render, attack with, persist,
   or network-sync mobs/items/projectiles. Next entity work should port shared
   collision movement and a first visible entity type from the committed
