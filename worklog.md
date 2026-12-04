@@ -954,8 +954,16 @@ cobblestone is located near the aimed cell.
     available. This is an environment/tooling blocker, not a test failure.
   - Implementation commit: `1b8174aec00831cd04a8f43c12176be52a84755c`
     (`Begin vanilla entity lifecycle foundation`). It is on the existing
-    feature branch; push/PR CI, browser run, and live-site verification remain
-    pending.
+    feature branch.
+- Post-push GitHub check: PR #1 remains open at
+  `https://github.com/sammy121poop/eaglercraft-26.1.2/pull/1`, with head
+  `e4c3ca8a5002583c596844228af6f70156559373` (the worklog follow-up commit).
+  `gh run list` returned no workflow runs and `gh pr checks` reported no checks.
+  `.github/workflows/ci.yml` currently runs on pushes to `main` and
+  `workflow_dispatch` only; it has a Pages deploy job. No manual dispatch was
+  made against the feature branch to avoid publishing unmerged bytes.
+- Still pending: CI, browser verification, and live-site verification. The
+  feature branch must not be described as fully validated or deployed.
 - Still open: the game does not yet spawn, move, render, attack with, persist,
   or network-sync mobs/items/projectiles. Next entity work should port shared
   collision movement and a first visible entity type from the committed
