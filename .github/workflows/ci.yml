@@ -450,12 +450,14 @@ jobs:
           #   PhysicsParityTest  - movement constants vs the decompile zip
           #   RecipeParityTest   - generated recipe table vs the registry
           #   ProtocolFuzzTest   - seeded wire-codec fuzz + differential
+          #   EntityLifecycleTest - entity bounds, snapshots, and lifecycle
           javac -d /tmp/gt-classes \
             tests/geometry/*.java \
             sources/teavm/java/net/minecraft/client/renderer/FaceTables.java \
             sources/teavm/java/net/minecraft/world/item/crafting/CraftingRecipes.java \
+            sources/teavm/java/net/lax1dude/eaglercraft/v2_6/world/entity/BrowserEntity.java \
             gateway/PlaceholderServer/src/main/java/net/lax1dude/eaglercraft/v2_6/placeholder_server/mc/McVarInt.java
-          for t in FaceTablesTest RegistryParityTest PhysicsParityTest RecipeParityTest ProtocolFuzzTest; do
+          for t in FaceTablesTest RegistryParityTest PhysicsParityTest RecipeParityTest ProtocolFuzzTest EntityLifecycleTest; do
             echo "── $t"
             java -cp /tmp/gt-classes "$t"
           done

@@ -894,6 +894,71 @@ settled, target != feet cell) before a wide right-press, success is
 verified by the edits counter + stack consumption, and the placed
 cobblestone is located near the aimed cell.
 
+## Task 14 - begin vanilla entity foundation (2026-12-03)
+
+- The user clarified that "full port" means vanilla Minecraft parity, with
+  mobs/entities as the first priority rather than completing the selected
+  browser-native mod recreations.
+- Read this repository's `CLAUDE.md`, implementation coverage, and the most
+  recent Task 13 handoff before changing code. The coverage document identifies
+  mob entities as the next large missing system; it also records that there
+  are currently no entity renderers or mob behaviors.
+- Traced the existing runtime before selecting the first slice:
+  `Minecraft.tick()` advances a local `ClientLevel` directly; `ClientLevel`
+  only held blocks and game time. `IntegratedServer` contains an unused
+  `EntityData` placeholder, but `Minecraft` does not attach it to the active
+  single-player world. The gateway's `ClientPacketListener` handles play login,
+  chunks, block/container updates and local-player position, but no entity
+  spawn/update packet. Therefore this entry adds local-world groundwork only;
+  it does not invent remote entity state or client-authoritative multiplayer
+  behavior.
+- Added
+  `sources/teavm/java/net/lax1dude/eaglercraft/v2_6/world/entity/BrowserEntity.java`
+  as an Eagler-specific base (rather than overriding Mojang's widely
+  referenced `net.minecraft.world.entity.Entity` with an incomplete API).
+  It stores an entity type ID, assigned runtime ID, previous/current position
+  and rotation, dimensions, bounds, tick count, and removal state. Its bounds
+  follow vanilla `EntityDimensions.makeBoundingBox`: width centered on x/z,
+  feet-based y, and entity height; horizontal coordinates clamp to the
+  vanilla +/-3.0E7 limit. Absolute snaps synchronize the previous transform,
+  and pitch is clamped to +/-90 degrees. This is a foundation, not a mob or
+  full vanilla Entity implementation.
+- Updated
+  `sources/teavm/java/net/minecraft/client/multiplayer/ClientLevel.java` to
+  assign IDs and own a per-world entity list. Each world tick advances a
+  stable snapshot so an entity can add/remove other entities during its tick;
+  removed entities are then drained. Remote ClientLevels reject local entity
+  insertion until an authoritative spawn/update path exists. The public list
+  accessor returns a snapshot, not the mutable internal collection.
+- Added `tests/geometry/EntityLifecycleTest.java` and registered the source
+  and test in `.github/workflows/ci.yml`. The test covers feet-based bounds,
+  horizontal world-coordinate clamping, bound refresh after movement, absolute
+  transform synchronization, per-tick snapshots, removed-entity no-op
+  behavior, and strict AABB edge intersection.
+- Updated `docs/IMPLEMENTATION-COVERAGE.md`: entity support is marked
+  in-progress (foundation only), the JVM test inventory now lists six tests,
+  and mob types, AI, collision movement, rendering, persistence, and
+  authoritative multiplayer synchronization remain explicitly open.
+- Verification performed in this work session:
+  - The exact JVM geometry-unit compilation and all six runners passed:
+    `FaceTablesTest` (all face invariants), `RegistryParityTest` (159 blocks,
+    1,144 vanilla fields, 192 textures; 0 failures), `PhysicsParityTest`
+    (7 canaries; 0 failures), `RecipeParityTest` (25 recipes, 176 registry
+    IDs; 0 failures), `ProtocolFuzzTest` (8,209 int and 4,105 long round-trips,
+    8 malformed cases; 0 failures), and `EntityLifecycleTest` (0 failures).
+  - `git diff --check` passed.
+  - A targeted `javac` compile of `BrowserEntity.java` and `ClientLevel.java`
+    passed using the repository's cached TeaVM classes, source overrides, and
+    local dependency jars. The full Gradle tasks could not be run: this
+    checkout has no `gradlew.bat`, and no system `gradle` executable is
+    available. This is an environment/tooling blocker, not a test failure.
+  - No CI run, commit, push, browser run, or live-site verification has been
+    performed in this session.
+- Still open: the game does not yet spawn, move, render, attack with, persist,
+  or network-sync mobs/items/projectiles. Next entity work should port shared
+  collision movement and a first visible entity type from the committed
+  26.1.2 decompile, with browser/e2e verification before claiming mob support.
+
 ## Task 13 - fork-side custom mod rework (2026-11-29)
 
 - Replaced the initial BrowserModPack prototype with persistent browser-native

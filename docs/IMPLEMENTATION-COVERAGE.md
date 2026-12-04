@@ -44,20 +44,22 @@ single-player/multiplayer client needs first. Per system:
 | Sky: day/night timeline, sun/moon, sky colors | done | `SkyTimeline`, `SkyRenderer` |
 | Sound | partial | `client/sounds`, `SoundManager` |
 | Multiplayer: connect flow + gateway protocol | done | `network`, `Connection`, `ClientPacketListener` |
-| Mob entities (zombies, animals, item drops, arrows) | **missing** | only `world/entity/player` exists |
+| Mob entities (zombies, animals, item drops, arrows) | **in progress** (entity state/tracking foundation only; no mob behaviors or rendering yet) | `world/entity/BrowserEntity`, `ClientLevel` |
 | Redstone, hoppers, other block entities | **missing** | no block-entity system yet |
 | Nether/End dimensions, portals | **missing** | single-dimension world |
 | Weather, maps, enchanting/brewing, villages/structures | **missing** | - |
 
-The table is the roadmap order too: entities are the next large system
-(the renderer/gameplay already loop per-tick; mobs slot into the
-existing entity walk).
+The table is the roadmap order too: entities are the next large system.
+The first slice adds local entity transform/bounds/lifecycle state and a
+per-level tick list. Mob types, AI, collision movement, rendering, persistence,
+and server spawn synchronization remain open; remote worlds reject local-only
+entity insertion until their server protocol can authoritatively spawn them.
 
 ## 3. Test status: three layers, fast first
 
 | Layer | Runtime | What it locks | Files |
 | --- | --- | --- | --- |
-| JVM unit (CI job `geometry-unit`) | ~25 s incl. checkout | face geometry invariants vs the decompile (corners, planes, winding, UV, packing) + decompile-canary parity for the block registry (159 blocks), movement constants (gravity/jump/friction/accel/fly/walk), the generated recipe table (structure + vanilla truths) and seeded wire-codec fuzz (12k+ round-trips, differential encoder, malformed-input rejection) | `tests/geometry/*Test.java` (5 tests) |
+| JVM unit (CI job `geometry-unit`) | ~25 s incl. checkout | face geometry invariants vs the decompile (corners, planes, winding, UV, packing) + decompile-canary parity for the block registry (159 blocks), movement constants (gravity/jump/friction/accel/fly/walk), the generated recipe table (structure + vanilla truths), seeded wire-codec fuzz (12k+ round-trips, differential encoder, malformed-input rejection), and entity bounds/lifecycle invariants | `tests/geometry/*Test.java` (6 tests) |
 | Playwright e2e (21 specs, 53 tests, CI shard 3×) | the deploy gate | boot, title/worlds/options screens, world entry, HUD, movement tick clock, dig/place mechanics, the six-face placement culling matrix + section-border remesh + real right-click path, creative world creation through the real UI + vanilla flight rules + instant break, save-quit + full-reload persistence round trip, seeded input-chaos fuzz with per-round crash/NaN/responsiveness invariants, inventory + creative picker, crafting recipes, sky cycle, multiplayer navigation, gateway protocol, WebGL context, VBO plane invariants incl. hole walls | `tests/e2e/*.spec.ts` |
 | Production probes (manual, after deploys) | minutes | live-site panorama spin, walk b/tick vs vanilla, mesh x-rays via `debugMesh`, screenshots with cull on/off | `scripts/probe_*.mjs` |
 
