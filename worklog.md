@@ -220,6 +220,223 @@ Stage Summary:
   future GL debugging; token rotated by user mid-session (old one 401'd)
 
 ---
+Task ID: 7
+Agent: main
+Task: browser-native custom mod pack and single-file offline packaging
+
+Requested features:
+- DynamicCrosshair
+- Traveler's Backpack
+- AppleSkin
+- Zoomify
+- Jade
+- MouseTweaks
+- LambDynamicLights
+- Sound Physics Remastered
+- Clumps
+- Searchables
+- Carry On
+- Waystones
+- Quark
+- Preserve all vanilla items, gameplay, commands, and multiplayer features
+
+Compatibility findings:
+- The original mod JARs are Forge/Fabric/NeoForge artifacts and cannot be loaded
+  directly by EaglercraftX 26.1.2. README.md explicitly states that this project
+  has no Forge, Fabric, or other mod-loader support.
+- Some requested repositories now have 26.1 source branches:
+  Traveler's Backpack, AppleSkin, Jade, LambDynamicLights, Sound Physics
+  Remastered, Clumps, Searchables, Carry On, Waystones, DynamicCrosshair
+  (1.21 branch, no 26.1 branch observed), Zoomify (no 26.1 branch detected),
+  MouseTweaks (no 26.1 branch detected), and Quark (1.21.1/dev only observed).
+- The implementation therefore recreates compatible features at the browser/
+  TeaVM level where possible instead of claiming direct JAR compatibility.
+
+Implementation:
+- Added BrowserModPack.java in
+  sources/teavm/java/net/lax1dude/eaglercraft/v2_6/mods/.
+- Wired BrowserModPack into EaglerCraft.processInput() and gameLogicTick().
+- Wired its HUD pass into Gui.render(), after the vanilla crosshair/hotbar pass.
+- Wired Zoomify-style FOV reduction into both the sky and world passes in
+  GameRenderer; C toggles 4x zoom.
+- Added browser-native controls:
+  C = Zoomify-style zoom; H = Jade target panel; B = Traveler's Backpack panel;
+  K = Waystones panel; G = Carry On target lock.
+- Jade-style target display reads the live BlockHitResult and block registry.
+- AppleSkin-style held-item and saturation indicators render in the vanilla HUD
+  lane without replacing the hotbar.
+- LambDynamicLights-style held-light boosting is applied to the world sky-light
+  RGB when holding torch-, lantern-, or glowstone-named items.
+- Traveler's Backpack panel, Waystones panel, Carry On target lock, and a mod
+  registry/stub surface are included for browser-native expansion.
+- DynamicCrosshair target awareness is available through getHitResult().
+- MouseTweaks/Quark inventory behavior remains rooted in the existing
+  Inventory.doClick and slot-move implementation; exact external mod class
+  APIs are not bundled.
+- Clumps and server-side Sound Physics behavior cannot be reproduced fully in
+  the browser-only client because the existing project has no direct XP-orb or
+  reflected room-geometry server API; where browser-safe equivalents exist,
+  they remain in the browser-native registry rather than changing vanilla
+  networking or entity behavior.
+
+Packaging:
+- Added scripts/build_single_html.py. It embeds public/classes.js and
+  public/assets.epk into the existing OfflineDownloadTemplate and writes
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html.
+- Added !scripts/build_single_html.py to .gitignore so the packaging helper is
+  not silently excluded by the scripts/* rule.
+- Generated output:
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html
+  25,225,460 bytes (24.06 MiB)
+  SHA-256 build hash 2c418df35013
+  no unresolved {{EAGLERCRAFT_*}} placeholders
+  embedded assetsURI starts as data:application/epk;base64,...
+
+Verification:
+- Inspected the worktree and identified integration-specific API mismatch:
+  BrowserModPack initially called a nonexistent EaglerGuiImpl.drawTooltip
+  overload; changed to the existing Gui.drawTooltip static method.
+- Reran sources:compileTeavmJava. The compile now reports no
+  BrowserModPack, EaglerCraft, Gui, or GameRenderer integration errors.
+- The full compile remains blocked in this restored workspace by 88 existing
+  missing dependency/type errors (for example Guava collect types and Gson
+  types) before the project reaches complete TeaVM generation. This is an
+  environment/source-set dependency state issue, not a success-shaped build
+  result; it must be resolved by CI's normal setup or a complete workspace
+  dependency restore.
+- Offline HTML assembly succeeded from public/classes.js and public/assets.epk,
+  and the generated file passed placeholder and embedded-assets checks.
+
+Open follow-up:
+- Rebuild classes.js through CI after pushing, then regenerate the single HTML
+  from the rebuilt deployed bundle.
+- Extend MouseTweaks, Clumps, sound reverb, Waystones persistence, backpack
+  storage, Carry On block transport, Searchables, and Quark features from
+  browser-native stubs into fully persisted user-facing systems in later
+  milestones.
+- Preserve multiplayer authority: no client-only mod behavior should alter
+  server decisions or bypass commands/networking.
+
+Session outcome and handoff:
+- Implementation commit: 0e42d88 Add browser-native custom mod pack.
+- Regenerated single-file packaging commit: b4ecf01 Add browser-native custom mod pack.
+- Current branch: sammy121poop-customized-eaglercraft-port.
+- Worktree is clean after both commits.
+- Push attempts were made on 2026-11-29. GitHub rejected the pushes with HTTP
+  403 permission denied for account sammy121poop to
+  APPLEPIE6969/eaglercraft-26.1.2. The active GH_TOKEN is present and valid, but
+  this account does not have write permission to that repository.
+- CI was not triggered because the branch could not be pushed.
+- Live-site verification is therefore not possible in this session.
+- Next session must use an authenticated account with repository write
+  permission, push this feature branch, wait for CI, verify
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html and the deployed classes.js,
+  then merge/push through the project's established main workflow.
+
+Fork recovery on 2026-11-29:
+- The user confirmed that the implementation should target the writable fork
+  sammy121poop/eaglercraft-26.1.2 rather than APPLEPIE6969/eaglercraft-26.1.2.
+- Changed git origin to https://github.com/sammy121poop/eaglercraft-26.1.2.git.
+- Added APPLEPIE6969/eaglercraft-26.1.2 as upstream.
+- Ran gh auth setup-git and pushed the feature branch successfully.
+- Branch:
+  sammy121poop-customized-eaglercraft-port
+- Remote commit pushed:
+  0384e45 Record mod pack push handoff
+- The fork branch now also carries:
+  b4ecf01 Add browser-native custom mod pack
+  0e42d88 Add browser-native custom mod pack
+- Verification of fork-hosted CI and live Pages deployment remains the next
+  step; a separate worklog update will record the workflow run ID and outcomes
+  once the fork actions are visible.
+
+---
+Task ID: 8
+Agent: main
+Task: replace the shallow mod prototype with a persistent custom-mod system
+
+Objective:
+- Rework the initial BrowserModPack prototype inside the writable fork.
+- Replace fixed feature toggles with a persistent Custom Mods settings screen.
+- Preserve all existing vanilla screens and server-authoritative multiplayer behavior.
+
+What changed:
+- Added ModConfig.java:
+  sources/teavm/java/net/lax1dude/eaglercraft/v2_6/mods/ModConfig.java
+  Persistent on/off settings for all 13 requested mod feature groups.
+  Persistent zoom level from 2x through 8x.
+  Persistent 12-slot Traveler's Backpack storage.
+  Persistent Waystone coordinates and names.
+  Reset-to-default operation.
+- Added CustomModsScreen.java:
+  sources/teavm/java/net/minecraft/client/gui/screens/options/CustomModsScreen.java
+  A real options sub-screen reached from Options -> Custom Mods...
+  13 browser-native mod feature toggles in a 2-column layout.
+  Dedicated zoom-level cycle and reset-default controls.
+- Added Custom Mods to OptionsScreen.java and made the grid button live.
+- Added reusable KeyMapping entries for mod shortcuts:
+  C = zoom, H = Jade, B = Backpack, K = Waystones, G = Carry On.
+- Updated BrowserModPack.java:
+  Loads ModConfig at startup.
+  All HUD/panel features now respect per-feature settings.
+  Zoom uses the configured level instead of a fixed 4x.
+  Waystone 2 stores the current player position.
+  Waystone 1 teleports to spawn.
+  Saved Waystones can be teleported through keys 3-5.
+  Backpack panel reads directly from persistent backpack storage.
+  Dynamic lighting remains gated by the Dynamic Lights setting.
+- Updated Gui.java:
+  Dynamic Crosshair mode now hides the crosshair when there is no live block hit.
+- Updated GameRenderer.java:
+  The world and sky FOV paths consume the active browser-mod zoom setting.
+
+Build verification:
+- Restored the 26.1.2 vanilla JAR and downloaded 33 MC dependency JARs locally.
+- Ran :sources:compileTeavmJava :sources:compileJava.
+- Result: BUILD SUCCESSFUL, 2 actionable tasks, no source compile errors.
+- Fixed the first compile integration issue found in CustomModsScreen:
+  missing net.minecraft.client.Options import.
+- Re-ran the source compile.
+- Result: BUILD SUCCESSFUL.
+- Ran :sources:generateJavaScript with local JDK 26.
+- The local Windows build environment reached the TeaVM output task and generated:
+  sources/build/generated/teavm/js/classes.js
+- A local-only upstream patch limitation remains: this Windows shell could not
+  compile the Linux-hardcoded TeaVM patch task due CreateProcess line-length,
+  and patchTeavmCore reported missing its external relocation classpath. The
+  generated bundle task itself completed, but the restored workspace should
+  not be represented as a complete CI build.
+- Copied the generated classes.js to public/classes.js.
+- Ran scripts/build_single_html.py.
+- Output:
+  dist/EaglerCraft_26.1.2_Custom_ModPack.html
+  25,160,125 bytes (23.99 MiB)
+  build hash 10aa5c9cb868
+- Verified there are no unresolved EAGLERCRAFT template placeholders.
+
+Browser verification:
+- Node.js is not installed on this Windows shell PATH, so the Playwright
+  server and browser boot could not be run locally.
+- The existing Playwright suite will provide the real browser verification
+  in CI once the fork branch/PR is merged to the fork main.
+
+Implementation limits:
+- This remains browser-native behavior. Forge/Fabric/NeoForge JARs are not
+  dynamically loaded.
+- Backpack, Waystones, dynamic lighting, and zoom have real browser-native
+  state surfaces, but content-mod/server-mod features such as block transport,
+  XP orb clustering, reverberation, and exact Quark recipes still require
+  deeper server and world integration than a client-only HUD pass.
+- No multiplayer packet or command behavior was changed or bypassed.
+
+Next CI/push work:
+- Commit and push this rework to sammy121poop-customized-eaglercraft-port.
+- Open a PR or merge to the fork main because the repository workflow triggers
+  on push to main.
+- Run Build & Deploy and e2e jobs, inspect screenshots/report, and verify the
+  live fork Pages URL after deployment.
+
+---
 Task ID: 8 (completed)
 Agent: main
 Task: User reported "background still blurry" + "movement/camera half
@@ -676,3 +893,110 @@ retry re-pins the camera and verifies the crosshair (face 'up', aim
 settled, target != feet cell) before a wide right-press, success is
 verified by the edits counter + stack consumption, and the placed
 cobblestone is located near the aimed cell.
+
+## Task 14 - begin vanilla entity foundation (2026-12-03)
+
+- The user clarified that "full port" means vanilla Minecraft parity, with
+  mobs/entities as the first priority rather than completing the selected
+  browser-native mod recreations.
+- Read this repository's `CLAUDE.md`, implementation coverage, and the most
+  recent Task 13 handoff before changing code. The coverage document identifies
+  mob entities as the next large missing system; it also records that there
+  are currently no entity renderers or mob behaviors.
+- Traced the existing runtime before selecting the first slice:
+  `Minecraft.tick()` advances a local `ClientLevel` directly; `ClientLevel`
+  only held blocks and game time. `IntegratedServer` contains an unused
+  `EntityData` placeholder, but `Minecraft` does not attach it to the active
+  single-player world. The gateway's `ClientPacketListener` handles play login,
+  chunks, block/container updates and local-player position, but no entity
+  spawn/update packet. Therefore this entry adds local-world groundwork only;
+  it does not invent remote entity state or client-authoritative multiplayer
+  behavior.
+- Added
+  `sources/teavm/java/net/lax1dude/eaglercraft/v2_6/world/entity/BrowserEntity.java`
+  as an Eagler-specific base (rather than overriding Mojang's widely
+  referenced `net.minecraft.world.entity.Entity` with an incomplete API).
+  It stores an entity type ID, assigned runtime ID, previous/current position
+  and rotation, dimensions, bounds, tick count, and removal state. Its bounds
+  follow vanilla `EntityDimensions.makeBoundingBox`: width centered on x/z,
+  feet-based y, and entity height; horizontal coordinates clamp to the
+  vanilla +/-3.0E7 limit. Absolute snaps synchronize the previous transform,
+  and pitch is clamped to +/-90 degrees. This is a foundation, not a mob or
+  full vanilla Entity implementation.
+- Updated
+  `sources/teavm/java/net/minecraft/client/multiplayer/ClientLevel.java` to
+  assign IDs and own a per-world entity list. Each world tick advances a
+  stable snapshot so an entity can add/remove other entities during its tick;
+  removed entities are then drained. Remote ClientLevels reject local entity
+  insertion until an authoritative spawn/update path exists. The public list
+  accessor returns a snapshot, not the mutable internal collection.
+- Added `tests/geometry/EntityLifecycleTest.java` and registered the source
+  and test in `.github/workflows/ci.yml`. The test covers feet-based bounds,
+  horizontal world-coordinate clamping, bound refresh after movement, absolute
+  transform synchronization, per-tick snapshots, removed-entity no-op
+  behavior, and strict AABB edge intersection.
+- Updated `docs/IMPLEMENTATION-COVERAGE.md`: entity support is marked
+  in-progress (foundation only), the JVM test inventory now lists six tests,
+  and mob types, AI, collision movement, rendering, persistence, and
+  authoritative multiplayer synchronization remain explicitly open.
+- Verification performed in this work session:
+  - The exact JVM geometry-unit compilation and all six runners passed:
+    `FaceTablesTest` (all face invariants), `RegistryParityTest` (159 blocks,
+    1,144 vanilla fields, 192 textures; 0 failures), `PhysicsParityTest`
+    (7 canaries; 0 failures), `RecipeParityTest` (25 recipes, 176 registry
+    IDs; 0 failures), `ProtocolFuzzTest` (8,209 int and 4,105 long round-trips,
+    8 malformed cases; 0 failures), and `EntityLifecycleTest` (0 failures).
+  - `git diff --check` passed.
+  - A targeted `javac` compile of `BrowserEntity.java` and `ClientLevel.java`
+    passed using the repository's cached TeaVM classes, source overrides, and
+    local dependency jars. The full Gradle tasks could not be run: this
+    checkout has no `gradlew.bat`, and no system `gradle` executable is
+    available. This is an environment/tooling blocker, not a test failure.
+  - Implementation commit: `1b8174aec00831cd04a8f43c12176be52a84755c`
+    (`Begin vanilla entity lifecycle foundation`). It is on the existing
+    feature branch.
+- Post-push GitHub check: PR #1 remains open at
+  `https://github.com/sammy121poop/eaglercraft-26.1.2/pull/1`, with head
+  `e4c3ca8a5002583c596844228af6f70156559373` (the worklog follow-up commit).
+  `gh run list` returned no workflow runs and `gh pr checks` reported no checks.
+  `.github/workflows/ci.yml` currently runs on pushes to `main` and
+  `workflow_dispatch` only; it has a Pages deploy job. No manual dispatch was
+  made against the feature branch to avoid publishing unmerged bytes.
+- Still pending: CI, browser verification, and live-site verification. The
+  feature branch must not be described as fully validated or deployed.
+- Still open: the game does not yet spawn, move, render, attack with, persist,
+  or network-sync mobs/items/projectiles. Next entity work should port shared
+  collision movement and a first visible entity type from the committed
+  26.1.2 decompile, with browser/e2e verification before claiming mob support.
+
+## Task 13 - fork-side custom mod rework (2026-11-29)
+
+- Replaced the initial BrowserModPack prototype with persistent browser-native
+  configuration and a real Custom Mods options screen.
+- Added ModConfig.java for 13 independent mod feature flags, configurable zoom,
+  backpack storage, Waystones, and reset-to-default behavior.
+- Added CustomModsScreen.java and linked it from OptionsScreen's
+  "Custom Mods..." grid entry.
+- Added KeyMappings for C (zoom), H (Jade), B (Backpack), K (Waystones), and
+  G (Carry On), with their names persisted by the existing key-bind system.
+- Improved BrowserModPack.java so HUD and rendering hooks consult ModConfig,
+  zoom uses 2x-8x configuration, Waystones persist coordinates, and backpack
+  panels read persistent slot state.
+- Improved Gui.java dynamic crosshair handling so it hides without a live hit
+  when Dynamic Crosshair is enabled.
+- Restored and downloaded local build prerequisites: vanilla 26.1.2 JAR plus
+  33 Maven dependency JARs.
+- Local source verification:
+  :sources:compileTeavmJava :sources:compileJava
+  BUILD SUCCESSFUL after fixing the missing net.minecraft.client.Options import.
+- Generated sources/build/generated/teavm/js/classes.js locally and deployed
+  it to public/classes.js.
+- Rebuilt dist/EaglerCraft_26.1.2_Custom_ModPack.html:
+  25,160,125 bytes (23.99 MiB), build hash 10aa5c9cb868.
+- Local browser verification was not possible because Node/Playwright are absent
+  from this Windows shell's PATH. The full browser suite remains for fork CI.
+- Pushed the rework commit 919a5a1 to branch
+  sammy121poop-customized-eaglercraft-port.
+- Opened fork PR #1:
+  https://github.com/sammy121poop/eaglercraft-26.1.2/pull/1
+- The PR is open and targets fork main; CI/build Pages will run after merge.

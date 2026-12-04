@@ -62,7 +62,7 @@ public class OptionsScreen extends Screen {
         };
         private static final String[] GRID_RIGHT = {
                         "Sound Settings...", "Controls...", "Chat Settings...",
-                        "Accessibility...", "Credits & Attribution"
+                        "Accessibility...", "Custom Mods..."
         };
 
         /** The options bag the sliders write through. */
@@ -124,7 +124,8 @@ public class OptionsScreen extends Screen {
         private void addGridButton(int x, int y, String label) {
                 boolean live = "Accessibility...".equals(label)
                                 || "Controls...".equals(label)
-                                || "Sound Settings...".equals(label);
+                                || "Sound Settings...".equals(label)
+                                || "Custom Mods...".equals(label);
                 Button button = new Button(x, y, HEADER_WIDGET_WIDTH, Button.HEIGHT, label,
                                 b -> {
                                         if (this.minecraft == null) {
@@ -138,6 +139,9 @@ public class OptionsScreen extends Screen {
                                                                 this, this.options));
                                         } else if ("Sound Settings...".equals(label)) {
                                                 this.minecraft.setScreen(new SoundOptionsScreen(
+                                                                this, this.options));
+                                        } else if ("Custom Mods...".equals(label)) {
+                                                this.minecraft.setScreen(new CustomModsScreen(
                                                                 this, this.options));
                                         }
                                 });

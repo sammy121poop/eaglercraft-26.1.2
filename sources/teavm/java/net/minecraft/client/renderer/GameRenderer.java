@@ -173,12 +173,18 @@ public class GameRenderer {
                                         // (the same contract the panorama honors)
                                         EaglerGuiImpl.flush(gl);
                                         SkyRenderer.renderFrame(gl, pxWidth, pxHeight,
-                                                        minecraft.getOptions().fov, aspect,
+                                                        minecraft.getOptions().fov / zoom, aspect,
                                                         player.yRot, player.xRot);
                                         WorldGlRenderer.setSkyLight(
-                                                        (SkyRenderer.skyLightRgb() >> 16 & 0xFF) / 255.0f,
-                                                        (SkyRenderer.skyLightRgb() >> 8 & 0xFF) / 255.0f,
-                                                        (SkyRenderer.skyLightRgb() & 0xFF) / 255.0f);
+                                                        Math.min(1.0f,
+                                                                        (SkyRenderer.skyLightRgb() >> 16 & 0xFF) / 255.0f
+                                                                        * net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.getDynamicLight(minecraft)),
+                                                        Math.min(1.0f,
+                                                                        (SkyRenderer.skyLightRgb() >> 8 & 0xFF) / 255.0f
+                                                                        * net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.getDynamicLight(minecraft)),
+                                                        Math.min(1.0f,
+                                                                        (SkyRenderer.skyLightRgb() & 0xFF) / 255.0f
+                                                                        * net.lax1dude.eaglercraft.v2_6.mods.BrowserModPack.getDynamicLight(minecraft)));
                                         // Vanilla pick: from the eye along the view
                                         // vector, BLOCK_INTERACTION_RANGE long.
                                         // Vanilla Camera.setup reads getEyePosition
@@ -201,7 +207,7 @@ public class GameRenderer {
                                                 pxWidth, pxHeight,
                                                 eyeX, eyeY, eyeZ,
                                                 player.yRot, player.xRot,
-                                                minecraft.getOptions().fov);
+                                                minecraft.getOptions().fov / zoom);
 
                                         // Vanilla renderHitOutline + destroy stage
                                         // (hidden with the HUD by the dev

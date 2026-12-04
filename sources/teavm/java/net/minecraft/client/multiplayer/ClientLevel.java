@@ -9,6 +9,7 @@ import java.util.Set;
 
 import net.lax1dude.eaglercraft.v2_6.internal.PlatformRuntime;
 import net.lax1dude.eaglercraft.v2_6.internal.teavm.ClientMain;
+import net.lax1dude.eaglercraft.v2_6.world.entity.BrowserEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
@@ -68,6 +69,10 @@ public class ClientLevel {
 
         /** Allocated sections: packed section coord -> 4096 block ids. */
         private final Map<Long, byte[]> sections = new HashMap<Long, byte[]>();
+
+        /** Entities simulated by this loaded world. */
+        private final List<BrowserEntity> entities = new ArrayList<BrowserEntity>();
+        private int nextEntityId = 1;
 
         /** Player edits over the generated base: packed BlockPos -> block id.
          * In remote (multiplayer) mode this overlay carries the entire
@@ -1009,6 +1014,52 @@ public class ClientLevel {
         public void tick() {
                 this.gameTime++;
                 this.dayTime++;
+                List<BrowserEntity> entitiesToTick =
+                                new ArrayList<BrowserEntity>(this.entities);
+                for (int i = 0; i < entitiesToTick.size(); i++) {
+                        BrowserEntity entity = entitiesToTick.get(i);
+                        if (!entity.isRemoved()) {
+                                entity.tick();
+                        }
+                }
+                for (int i = this.entities.size() - 1; i >= 0; i--) {
+                        if (this.entities.get(i).isRemoved()) {
+                                this.entities.remove(i);
+                        }
+                }
+        }
+
+        /**
+         * Adds a locally simulated entity. Remote worlds must wait for an
+         * entity-spawn message from their authoritative server.
+         */
+        public boolean addEntity(BrowserEntity entity) {
+                if (this.remote || entity == null || entity.isRemoved()
+                                || entity.getId() >= 0) {
+                        return false;
+                }
+                entity.assignId(this.nextEntityId++);
+                this.entities.add(entity);
+                return true;
+        }
+
+        public boolean removeEntity(BrowserEntity entity) {
+                if (entity == null) {
+                        return false;
+                }
+                for (int i = 0; i < this.entities.size(); i++) {
+                        if (this.entities.get(i) == entity) {
+                                entity.remove();
+                                this.entities.remove(i);
+                                return true;
+                        }
+                }
+                return false;
+        }
+
+        /** Returns a stable snapshot so callers cannot mutate the world list. */
+        public List<BrowserEntity> getEntities() {
+                return new ArrayList<BrowserEntity>(this.entities);
         }
 
         /**

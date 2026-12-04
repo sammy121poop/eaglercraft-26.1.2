@@ -96,6 +96,7 @@ sources/teavm/patch/jdk-classes/
 # TeaVM patch sources + relocated-lib jars must ship to CI (patch_teavm_jar.py)
 !scripts/
 scripts/*
+!scripts/build_single_html.py
 !scripts/teavm-patches/
 !scripts/patch_teavm_jar.py
 !scripts/patch_classlib_jar.py

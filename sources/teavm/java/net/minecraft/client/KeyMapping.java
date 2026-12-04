@@ -99,6 +99,16 @@ public class KeyMapping {
         public static final KeyMapping TOGGLE_PERSPECTIVE =
                         register("key.togglePerspective", Category.INTERFACE, SCAN_F5);
         public static final KeyMapping FULLSCREEN = register("key.fullscreen", Category.INTERFACE, SCAN_F11);
+        public static final KeyMapping MOD_ZOOM =
+                        register("key.custom.zoom", Category.MISC, 46);
+        public static final KeyMapping MOD_JADE =
+                        register("key.custom.jade", Category.MISC, 35);
+        public static final KeyMapping MOD_BACKPACK =
+                        register("key.custom.backpack", Category.MISC, 48);
+        public static final KeyMapping MOD_WAYSTONES =
+                        register("key.custom.waystones", Category.MISC, 37);
+        public static final KeyMapping MOD_CARRY_ON =
+                        register("key.custom.carryon", Category.MISC, 34);
 
         /** The bind this KeyMapping listens on (scan code, 0 = unbound). */
         private int key;
@@ -307,6 +317,11 @@ public class KeyMapping {
                         case SCAN_F5: return "F5";
                         case SCAN_F11: return "F11";
                         default:
+                                if (key == 34) return "G";
+                                if (key == 35) return "H";
+                                if (key == 37) return "K";
+                                if (key == 46) return "C";
+                                if (key == 48) return "B";
                                 if (key >= SCAN_1 && key <= SCAN_9) {
                                         return String.valueOf(key - SCAN_1 + 1);
                                 }
